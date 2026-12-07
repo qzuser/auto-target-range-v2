@@ -7,6 +7,10 @@
 
 **修 CI / Release 的失败，并补齐跨平台兜底。**
 
+- **上游同步（FLIAZ/SpiritScout #27）**：SRC 内置浏览器在 Docker Desktop 异常重启后，
+  残留的 X99 锁和 socket 会让入口误判显示服务已就绪、导致浏览器持续重启；入口改为先清
+  `/tmp/.X99-lock` 与 socket，再用 `xdpyinfo` 真实探活并检测 Xvfb 提前退出，不清空
+  `browser-profile` 持久化登录态。镜像构建统一启动脚本换行为 LF，兼容 Windows CRLF 检出。
 - **Web 到原生桌面完整移植**：任务创建、会话全部标签、子 Agent 旁路、项目、资产收集与
   情报、模型/供应商/OAuth、MCP、Skill 文件编辑、本地工具、自动任务、代理池、浏览器账号、
   经验、HTTP/WS/PCAP 流量和设置均使用 Compose/SaltUI 专用页面；高级 JSON 只保留诊断用途。
