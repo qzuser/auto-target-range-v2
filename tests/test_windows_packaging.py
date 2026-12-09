@@ -83,11 +83,19 @@ class WindowsPackagingTests(unittest.TestCase):
         self.assertTrue((PACKAGE / "scripts" / "windows" / "start-web.cmd").is_file())
 
     def test_release_workflows_have_one_owner(self) -> None:
-        workflows = {
-            path.name
-            for path in (PACKAGE / ".github" / "workflows").glob("*.yml")
-        }
-        self.assertEqual(workflows, {"ci.yml", "package.yml", "release.yml"})
+        """发布工作流是审查过的白名单；手动补包工具不得升级为自动发布去抢 tag。"""
+        workflow_dir = PACKAGE / ".github" / "workflows"
+        workflows = {path.name for path in workflow_dir.glob("*.yml")}
+        self.assertEqual(
+            workflows,
+            {"ci.yml", "package.yml", "release.yml", "backend-compat.yml"},
+        )
+        # backend-compat 是手动补包工具：只往已有 Release 补资产，不建 Release。
+        # 必须保持 workflow_dispatch-only，不能带 push tag / workflow_run 抢自动发布。
+        compat = (workflow_dir / "backend-compat.yml").read_text(encoding="utf-8")
+        self.assertIn("workflow_dispatch:", compat)
+        self.assertNotIn("workflow_run:", compat)
+        self.assertNotIn("tags:", compat)
 
     def test_package_workflow_checks_a_shipped_frontend_asset(self) -> None:
         workflow = (PACKAGE / ".github" / "workflows" / "package.yml").read_text(
